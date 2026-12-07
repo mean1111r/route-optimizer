@@ -3,231 +3,731 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101827">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Route Optimizer">
 <title>Route Optimizer</title>
+
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:#f5f7fb;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+body{
+ margin:0;background:#101827;color:#f5f7fb;
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif
+}
 header{padding:22px 18px;background:#172337}
-h1{font-size:23px;margin:0 0 5px}
+h1{font-size:24px;margin:0 0 5px}
 .sub{color:#aab7ca;font-size:13px}
-main{padding:16px;max-width:650px;margin:auto}
-.panel{background:#1b2940;padding:15px;border-radius:16px;margin-bottom:14px}
-h2{font-size:16px;margin:0 0 12px}
-label{display:block;color:#b9c6d9;font-size:12px;margin:12px 0 6px}
-input{width:100%;padding:13px;border:1px solid #40516c;border-radius:10px;background:#111d30;color:white;font-size:16px}
-button{border:0;border-radius:11px;padding:13px;font-size:15px;font-weight:700;cursor:pointer}
-.primary{width:100%;background:#39d69b;color:#10251e;margin-top:14px}
+main{padding:15px;max-width:680px;margin:auto}
+.panel{
+ background:#1b2940;padding:16px;border-radius:17px;
+ margin-bottom:15px
+}
+h2{font-size:16px;margin:0 0 13px}
+label{
+ display:block;color:#b9c6d9;font-size:12px;
+ margin:14px 0 7px;font-weight:600
+}
+input{
+ width:100%;padding:14px;border:1px solid #40516c;
+ border-radius:11px;background:#111d30;color:white;
+ font-size:16px;outline:none
+}
+input:focus{border-color:#39d69b}
+button{
+ border:0;border-radius:11px;padding:13px;
+ font-size:14px;font-weight:700;cursor:pointer
+}
+button:disabled{opacity:.5}
+.primary{
+ width:100%;background:#39d69b;color:#10251e;
+ margin-top:15px
+}
 .secondary{background:#30415c;color:white}
-.remove{background:#493344;color:#ffbdc7;padding:8px 12px}
-.stop{display:flex;gap:8px;align-items:center;margin:9px 0}
-.stop input{min-width:0;flex:1}
-.stopnum{color:#39d69b;font-weight:bold;min-width:20px}
-#map{height:330px;border-radius:14px;overflow:hidden}
+.remove{background:#493344;color:#ffbdc7;padding:10px 13px}
+.stop{
+ display:flex;gap:8px;align-items:flex-start;
+ margin:10px 0
+}
+.stopnum{color:#39d69b;font-weight:bold;padding-top:13px}
+.autocomplete{position:relative;width:100%;min-width:0;flex:1}
+.suggestions{
+ position:absolute;z-index:2000;top:calc(100% + 5px);
+ left:0;right:0;background:#263751;
+ border:1px solid #526784;border-radius:12px;
+ overflow-y:auto;max-height:260px;
+ box-shadow:0 8px 25px #0008
+}
+.suggestion{
+ display:block;width:100%;background:transparent;
+ color:white;text-align:left;padding:13px;
+ border-radius:0;font-weight:400;
+ border-bottom:1px solid #40516c;
+ line-height:1.4
+}
+.suggestion:last-child{border-bottom:0}
+.suggestion small{
+ display:block;color:#aab7ca;margin-top:4px;font-size:12px
+}
+.suggestion:active{background:#39516f}
+#map{height:350px;border-radius:13px;overflow:hidden}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:#111d30;padding:14px;border-radius:12px}
 .stat strong{display:block;font-size:23px;color:#39d69b}
 .stat span{font-size:12px;color:#aab7ca}
 #result{display:none}
-#status{font-size:13px;color:#b9c6d9;margin-top:12px;white-space:pre-wrap}
-#ordered{padding-left:24px;line-height:1.8;font-size:14px}
-.note{font-size:11px;color:#9eacc0;line-height:1.5}
+#ordered{padding-left:25px;line-height:1.8;font-size:14px}
+#status{font-size:13px;color:#b9c6d9;margin-top:12px;white-space:pre-wrap;line-height:1.5}
+.note{font-size:11px;color:#9eacc0;line-height:1.6}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+.stop-hint{font-size:11px;color:#9eacc0;margin-top:8px}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>🚗 Route Optimizer</h1>
-<div class="sub">Умная оптимизация автомобильных маршрутов</div>
+ <h1>🚗 Route Optimizer</h1>
+ <div class="sub">Умная оптимизация автомобильных маршрутов</div>
 </header>
+
 <main>
+
 <section class="panel">
-<h2>📍 Маршрут</h2>
-<label>ТОЧКА А — НАЧАЛО</label>
-<input id="start" placeholder="Введите начальный адрес">
-<label>ПРОМЕЖУТОЧНЫЕ АДРЕСА (до 25)</label>
-<div id="stops"></div>
-<button class="secondary" id="add">＋ Добавить адрес</button>
-<label>ТОЧКА Б — ФИНИШ</label>
-<input id="finish" placeholder="Введите конечный адрес">
-<button class="primary" id="calculate">ПОСТРОИТЬ ОПТИМАЛЬНЫЙ МАРШРУТ</button>
-<div id="status"></div>
+ <h2>📍 Построение маршрута</h2>
+
+ <label>ТОЧКА А — НАЧАЛО МАРШРУТА</label>
+ <input id="start" placeholder="Введите адрес отправления">
+
+ <label>ПРОМЕЖУТОЧНЫЕ АДРЕСА</label>
+ <div id="stops"></div>
+
+ <button class="secondary" id="add" type="button">
+  ＋ Добавить адрес
+ </button>
+ <div class="stop-hint">Можно добавить до 25 остановок. Для выбора адреса нажми на подсказку.</div>
+
+ <label>ТОЧКА Б — КОНЕЦ МАРШРУТА</label>
+ <input id="finish" placeholder="Введите конечный адрес">
+
+ <button class="primary" id="calculate" type="button">
+  ПОСТРОИТЬ ОПТИМАЛЬНЫЙ МАРШРУТ
+ </button>
+
+ <div id="status" role="status"></div>
 </section>
 
 <section class="panel" id="result">
-<h2>📊 Результат поездки</h2>
-<div class="stats">
-<div class="stat"><strong id="distance">—</strong><span>Общий километраж</span></div>
-<div class="stat"><strong id="duration">—</strong><span>Время в пути</span></div>
-</div>
-<h2 style="margin-top:18px">Порядок остановок</h2>
-<ol id="ordered"></ol>
-<button class="secondary" id="copy" style="width:100%;margin-top:10px">Скопировать маршрут</button>
+ <h2>📊 Результат поездки</h2>
+
+ <div class="stats">
+  <div class="stat">
+   <strong id="distance">—</strong>
+   <span>Общий километраж</span>
+  </div>
+  <div class="stat">
+   <strong id="duration">—</strong>
+   <span>Расчётное время</span>
+  </div>
+ </div>
+
+ <h2 style="margin-top:20px">Порядок посещения</h2>
+ <ol id="ordered"></ol>
+
+ <div class="actions">
+  <button class="secondary" id="copy" type="button">
+   Скопировать
+  </button>
+  <button class="secondary" id="navigate" type="button">
+   Навигация
+  </button>
+ </div>
 </section>
 
 <section class="panel">
-<h2>🗺️ Карта маршрута</h2>
-<div id="map"></div>
-<p class="note">Картографические данные © OpenStreetMap contributors.</p>
+ <h2>🗺️ Карта маршрута</h2>
+ <div id="map"></div>
+ <p class="note">Карта © OpenStreetMap contributors.</p>
 </section>
-<p class="note">Поиск адресов: OpenStreetMap Nominatim. Расчёт маршрута: OSRM. Публичные серверы имеют ограничения и не гарантируют постоянную доступность. Время не учитывает реальные пробки.</p>
+
+<p class="note">
+Поиск адресов: Photon / OpenStreetMap.
+Маршрутизация: OSRM.
+Публичные серверы имеют ограничения.
+Время не учитывает реальные пробки.
+</p>
+
 </main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <script>
-const $=id=>document.getElementById(id);
-const map=L.map('map').setView([51.5072,-0.1276],10);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
- maxZoom:19,
- attribution:'© OpenStreetMap contributors'
-}).addTo(map);
+'use strict';
 
-let routeLayer=null;
-let markers=[];
-let lastAddresses=[];
+const $ = id => document.getElementById(id);
 
-function addStop(value=''){
- if($('stops').children.length>=25)return;
- const row=document.createElement('div');
- row.className='stop';
- const number=document.createElement('span');
- number.className='stopnum';
- number.textContent=$('stops').children.length+1+'.';
- const input=document.createElement('input');
- input.placeholder='Адрес остановки';
- input.value=value;
- input.className='stop-input';
- input.setAttribute('aria-label','Адрес остановки');
- const remove=document.createElement('button');
- remove.className='remove';
- remove.textContent='×';
- remove.type='button';
- remove.onclick=()=>{row.remove();renumber()};
- row.append(number,input,remove);
- $('stops').append(row);
-}
-function renumber(){
- [...$('stops').children].forEach((row,i)=>{
- row.querySelector('.stopnum').textContent=(i+1)+'.';
- });
-}
-$('add').onclick=()=>addStop();
+const map = L.map('map').setView([51.5072,-0.1276],10);
+
+L.tileLayer(
+ 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+ {
+  maxZoom:19,
+  attribution:'© OpenStreetMap contributors'
+ }
+).addTo(map);
+
+let routeLayer = null;
+let markers = [];
+let lastAddresses = [];
+let lastRouteCoordinates = [];
+
+const searchTimers = new WeakMap();
+const searchControllers = new WeakMap();
+const addressCache = new Map();
+
+let photonQueue = Promise.resolve();
+let lastPhotonRequest = 0;
 
 function delay(ms){
- return new Promise(resolve=>setTimeout(resolve,ms));
+ return new Promise(resolve => setTimeout(resolve,ms));
 }
-async function geocode(address){
- const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(address);
- const response=await fetch(url);
- if(!response.ok)throw Error('Сервис поиска адресов временно недоступен');
- const data=await response.json();
- if(!data.length)throw Error('Адрес не найден: '+address);
- return {
-  lat:Number(data[0].lat),
-  lon:Number(data[0].lon)
- };
+
+// Ограничиваем частоту обращений к публичному поиску.
+function photonSearch(query,signal){
+
+ const task = photonQueue.then(async()=>{
+
+  if(signal.aborted){
+   throw new DOMException('Cancelled','AbortError');
+  }
+
+  const wait = Math.max(
+   0,
+   1100 - (Date.now()-lastPhotonRequest)
+  );
+
+  if(wait) await delay(wait);
+
+  if(signal.aborted){
+   throw new DOMException('Cancelled','AbortError');
+  }
+
+  lastPhotonRequest = Date.now();
+
+  const url =
+   'https://photon.komoot.io/api/?q='+
+   encodeURIComponent(query)+
+   '&limit=10&lang=en';
+
+  const response = await fetch(url,{signal});
+
+  if(!response.ok){
+   throw Error('Сервис поиска временно недоступен');
+  }
+
+  return response.json();
+ });
+
+ photonQueue = task.catch(()=>{});
+
+ return task;
 }
-function formatTime(minutes){
- const h=Math.floor(minutes/60);
- const m=Math.round(minutes%60);
- return h ? h+' ч '+m+' мин' : m+' мин';
+
+// Автоматические подсказки адресов.
+function setupAutocomplete(input){
+
+ const wrapper = document.createElement('div');
+ wrapper.className = 'autocomplete';
+
+ input.parentNode.insertBefore(wrapper,input);
+ wrapper.appendChild(input);
+
+ const list = document.createElement('div');
+ list.className = 'suggestions';
+ list.hidden = true;
+ wrapper.appendChild(list);
+
+ input.setAttribute('autocomplete','off');
+ input.setAttribute('autocorrect','off');
+ input.setAttribute('spellcheck','false');
+
+ input.addEventListener('input',()=>{
+
+  input.dataset.lat = '';
+  input.dataset.lon = '';
+
+  clearTimeout(searchTimers.get(input));
+
+  const previous = searchControllers.get(input);
+  if(previous) previous.abort();
+
+  const query = input.value.trim();
+
+  list.replaceChildren();
+  list.hidden = true;
+
+  if(query.length<2) return;
+
+  const timer = setTimeout(async()=>{
+
+   const controller = new AbortController();
+   searchControllers.set(input,controller);
+
+   try{
+
+    let data = addressCache.get(query.toLowerCase());
+
+    if(!data){
+     data = await photonSearch(query,controller.signal);
+
+     addressCache.set(query.toLowerCase(),data);
+
+     if(addressCache.size>100){
+      addressCache.delete(addressCache.keys().next().value);
+     }
+    }
+
+    if(input.value.trim()!==query) return;
+    if(controller.signal.aborted) return;
+
+    const results = data.features.filter(item=>{
+
+     const p = item.properties || {};
+
+     return p.housenumber &&
+            p.street &&
+            item.geometry &&
+            Array.isArray(item.geometry.coordinates);
+    });
+
+    list.replaceChildren();
+
+    if(!results.length){
+
+     const empty = document.createElement('div');
+     empty.className = 'suggestion';
+     empty.textContent =
+      'Точный адрес дома не найден. Попробуй добавить город или индекс.';
+
+     list.appendChild(empty);
+     list.hidden = false;
+     return;
+    }
+
+    results.forEach(item=>{
+
+     const p = item.properties;
+
+     const address = [
+      p.housenumber,
+      p.street,
+      p.postcode,
+      p.city || p.town || p.village,
+      p.country
+     ].filter(Boolean).join(', ');
+
+     const button = document.createElement('button');
+     button.type = 'button';
+     button.className = 'suggestion';
+
+     const title = document.createElement('span');
+     title.textContent =
+      p.housenumber+' '+p.street;
+
+     const details = document.createElement('small');
+     details.textContent = [
+      p.postcode,
+      p.city || p.town || p.village,
+      p.country
+     ].filter(Boolean).join(', ');
+
+     button.append(title,details);
+
+     button.addEventListener('click',()=>{
+
+      input.value = address;
+
+      input.dataset.lat =
+       String(item.geometry.coordinates[1]);
+
+      input.dataset.lon =
+       String(item.geometry.coordinates[0]);
+
+      list.hidden = true;
+      input.blur();
+     });
+
+     list.appendChild(button);
+    });
+
+    list.hidden = false;
+
+   }catch(error){
+
+    if(error.name!=='AbortError'){
+     console.error('Address search:',error);
+     list.replaceChildren();
+
+     const message = document.createElement('div');
+     message.className = 'suggestion';
+     message.textContent = 'Ошибка поиска. Попробуй ещё раз.';
+
+     list.appendChild(message);
+     list.hidden = false;
+    }
+   }
+
+  },700);
+
+  searchTimers.set(input,timer);
+ });
+
+ document.addEventListener('click',event=>{
+  if(!wrapper.contains(event.target)){
+   list.hidden = true;
+  }
+ });
 }
-$('calculate').onclick=async()=>{
- const start=$('start').value.trim();
- const finish=$('finish').value.trim();
- const stops=[...document.querySelectorAll('.stop-input')].map(x=>x.value.trim()).filter(Boolean);
- if(!start||!finish){
-  $('status').textContent='Укажи начальный и конечный адрес.';
-  return;
- }
- if(stops.length>25){
+
+// Добавление промежуточной остановки.
+function addStop(){
+
+ if($('stops').children.length>=25){
   $('status').textContent='Максимум 25 промежуточных адресов.';
   return;
  }
- if(document.querySelectorAll('.stop-input').length!==stops.length){
-  $('status').textContent='Заполни или удали пустые поля адресов.';
-  return;
+
+ const row = document.createElement('div');
+ row.className='stop';
+
+ const number = document.createElement('span');
+ number.className='stopnum';
+
+ const input = document.createElement('input');
+ input.className='stop-input';
+ input.placeholder='Введите адрес дома';
+ input.setAttribute('aria-label','Адрес остановки');
+
+ const remove = document.createElement('button');
+ remove.className='remove';
+ remove.type='button';
+ remove.textContent='×';
+ remove.setAttribute('aria-label','Удалить адрес');
+
+ row.append(number,input,remove);
+
+ $('stops').appendChild(row);
+
+ setupAutocomplete(input);
+
+ remove.addEventListener('click',()=>{
+  const controller = searchControllers.get(input);
+  if(controller) controller.abort();
+
+  clearTimeout(searchTimers.get(input));
+
+  row.remove();
+  renumber();
+ });
+ renumber();
+}
+
+function renumber(){
+ [...$('stops').children].forEach((row,index)=>{
+  row.querySelector('.stopnum').textContent=(index+1)+'.';
+ });
+}
+
+// Поиск для начального и конечного адреса.
+setupAutocomplete($('start'));
+setupAutocomplete($('finish'));
+
+$('add').addEventListener('click',addStop);
+
+function formatTime(minutes){
+
+ const h = Math.floor(minutes/60);
+ const m = Math.round(minutes%60);
+
+ return h ? h+' ч '+m+' мин' : m+' мин';
+}
+
+function clearMap(){
+
+ if(routeLayer){
+  map.removeLayer(routeLayer);
+  routeLayer=null;
  }
- const addresses=[start,...stops,finish];
- const normalized=addresses.map(a=>a.toLocaleLowerCase().replace(/\s+/g,' ').trim());
- if(new Set(normalized).size!==normalized.length){
-  $('status').textContent='Обнаружены повторяющиеся адреса. Удали дубликаты.';
-  return;
- }
- $('calculate').disabled=true;
- $('calculate').textContent='РАСЧЁТ...';
- $('status').textContent='Ищем адреса на карте...';
- $('result').style.display='none';
- try{
-  const points=[];
-  for(let i=0;i<addresses.length;i++){
-   if(i>0)await delay(1100);
-   $('status').textContent='Поиск адреса '+(i+1)+' из '+addresses.length+'...';
-   points.push(await geocode(addresses[i]));
+
+ markers.forEach(marker=>map.removeLayer(marker));
+ markers=[];
+}
+
+function makeMarker(point,index,address){
+
+ const marker = L.circleMarker(
+  [point.lat,point.lon],
+  {
+   radius:11,
+   color:'#ffffff',
+   weight:2,
+   fillColor:index===0?'#16c784':
+    index===lastAddresses.length-1?'#f05b72':'#2779ec',
+   fillOpacity:1
   }
-  const coords=points.map(p=>p.lon+','+p.lat).join(';');
-  $('status').textContent='Оптимизируем дорожный маршрут...';
-  const url='https://router.project-osrm.org/trip/v1/driving/'+coords+
-   '?source=first&destination=last&roundtrip=false&overview=full&geometries=geojson';
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Сервис маршрутизации временно недоступен');
-  const data=await response.json();
-  if(data.code!=='Ok'||!data.trips?.length)throw Error('Не удалось построить маршрут. Проверь адреса и дороги.');
-  const trip=data.trips[0];
-  const ordered=data.waypoints.map((w,i)=>({index:i,order:w.waypoint_index}))
-   .sort((a,b)=>a.order-b.order);
-  const orderedNames=ordered.map(x=>addresses[x.index]);
-  if(orderedNames.length!==addresses.length)throw Error('Не удалось определить порядок остановок');
-  if(ordered[0].index!==0||ordered[ordered.length-1].index!==addresses.length-1)
-   throw Error('Маршрутизатор не сохранил начало и конец маршрута.');
-  $('distance').textContent=(trip.distance/1000).toFixed(1)+' км';
-  $('duration').textContent=formatTime(trip.duration/60);
-  $('ordered').innerHTML='';
-  orderedNames.forEach((name,i)=>{
-   const li=document.createElement('li');
-   li.textContent=(i===0?'СТАРТ — ':'')+
-    name+(i===orderedNames.length-1?' — ФИНИШ':'');
-   $('ordered').append(li);
-  });
-  lastAddresses=orderedNames;
-  $('result').style.display='block';
-  if(routeLayer)map.removeLayer(routeLayer);
-  markers.forEach(m=>map.removeLayer(m));
-  markers=[];
-  const line=L.geoJSON(trip.geometry,{
-   style:{color:'#20c997',weight:5,opacity:.9}
-  }).addTo(map);
-  routeLayer=line;
-  ordered.forEach((item,i)=>{
-   const p=points[item.index];
-   const marker=L.marker([p.lat,p.lon]).addTo(map)
-    .bindPopup((i+1)+'. '+item);
-   markers.push(marker);
-  });
-  map.fitBounds(line.getBounds(),{padding:[25,25]});
-  $('status').textContent='Маршрут успешно построен!';
- }catch(error){
-  $('status').textContent='Ошибка: '+error.message;
- }finally{
-  $('calculate').disabled=false;
-  $('calculate').textContent='ПОСТРОИТЬ ОПТИМАЛЬНЫЙ МАРШРУТ';
+ ).addTo(map);
+
+ marker.bindTooltip(String(index+1),{
+  permanent:true,
+  direction:'center',
+  className:'route-number'
+ });
+
+ marker.bindPopup(
+  '<b>Остановка '+(index+1)+'</b><br>'+
+  address.replace(/</g,'&lt;').replace(/>/g,'&gt;')
+ );
+
+ markers.push(marker);
+}
+
+async function buildRoute(){
+
+ const start = $('start').value.trim();
+ const finish = $('finish').value.trim();
+
+ const stopInputs = [
+  ...document.querySelectorAll('.stop-input')
+ ];
+
+ const stops = stopInputs.map(input=>input.value.trim());
+
+ if(!start||!finish){
+  $('status').textContent=
+   'Укажи начальный и конечный адрес.';
+  return;
  }
-};
-$('copy').onclick=async()=>{
+
+ if(stops.some(address=>!address)){
+  $('status').textContent=
+   'Заполни или удали пустые промежуточные поля.';
+  return;
+ }
+
+ const addresses=[start,...stops,finish];
+
+ const normalized=addresses.map(address=>
+  address.toLocaleLowerCase().replace(/\s+/g,' ').trim()
+ );
+
+ if(new Set(normalized).size!==normalized.length){
+  $('status').textContent=
+   'Обнаружены повторяющиеся адреса. Удали дубликаты.';
+  return;
+ }
+
+ const allInputs=[
+  $('start'),
+  ...stopInputs,
+  $('finish')
+ ];
+
+ for(let i=0;i<allInputs.length;i++){
+
+  const input=allInputs[i];
+
+  const lat=Number(input.dataset.lat);
+  const lon=Number(input.dataset.lon);
+
+  if(
+   !input.dataset.lat ||
+   !input.dataset.lon ||
+   !Number.isFinite(lat) ||
+   !Number.isFinite(lon)
+  ){
+   $('status').textContent=
+    'Выбери адрес из списка подсказок: '+addresses[i];
+   input.focus();
+   return;
+  }
+ }
+
+ const button=$('calculate');
+
+ button.disabled=true;
+ button.textContent='РАСЧЁТ...';
+
+ $('status').textContent='Подготавливаем маршрут...';
+ $('result').style.display='none';
+
+ try{
+
+  const points=allInputs.map(input=>({
+   lat:Number(input.dataset.lat),
+   lon:Number(input.dataset.lon)
+  }));
+
+  const coords=points.map(point=>
+   point.lon+','+point.lat
+  ).join(';');
+
+  $('status').textContent=
+   'Оптимизируем последовательность адресов...';
+
+  const url=
+   'https://router.project-osrm.org/trip/v1/driving/'+
+   coords+
+   '?source=first&destination=last&roundtrip=false&overview=full&geometries=geojson';
+
+  const response=await fetch(url);
+
+  if(!response.ok){
+   throw Error('Сервер маршрутов временно недоступен.');
+  }
+
+  const data=await response.json();
+
+  if(data.code!=='Ok'||!data.trips?.length){
+   throw Error(
+    'Маршрут не найден. Проверь адреса и доступность дорог.'
+   );
+  }
+
+  const trip=data.trips[0];
+
+  if(!data.waypoints ||
+     data.waypoints.length!==addresses.length){
+   throw Error('Не удалось определить порядок остановок.');
+  }
+
+  const ordered=data.waypoints
+   .map((waypoint,index)=>({
+    index,
+    order:waypoint.waypoint_index
+   }))
+   .sort((a,b)=>a.order-b.order);
+
+  if(
+   ordered[0].index!==0 ||
+   ordered[ordered.length-1].index!==addresses.length-1
+  ){
+   throw Error(
+    'Не удалось сохранить начальную и конечную точки.'
+   );
+  }
+
+  const orderedNames=ordered.map(item=>addresses[item.index]);
+
+  const orderedPoints=ordered.map(item=>points[item.index]);
+
+  lastAddresses=orderedNames;
+  lastRouteCoordinates=orderedPoints;
+
+  $('distance').textContent=
+   (trip.distance/1000).toFixed(1)+' км';
+
+  $('duration').textContent=
+   formatTime(trip.duration/60);
+
+  $('ordered').replaceChildren();
+
+  orderedNames.forEach((address,index)=>{
+
+   const li=document.createElement('li');
+
+   li.textContent=
+    (index===0?'СТАРТ — ':'')+
+    address+
+    (index===orderedNames.length-1?' — ФИНИШ':'');
+
+   $('ordered').appendChild(li);
+  });
+
+  clearMap();
+
+  if(!trip.geometry){
+   throw Error('Маршрут построен без геометрии карты.');
+  }
+
+  routeLayer=L.geoJSON(trip.geometry,{
+   style:{
+    color:'#20c997',
+    weight:5,
+    opacity:.95
+   }
+  }).addTo(map);
+
+  orderedPoints.forEach((point,index)=>{
+   makeMarker(point,index,orderedNames[index]);
+  });
+
+  map.fitBounds(routeLayer.getBounds(),{
+   padding:[25,25]
+  });
+
+  $('result').style.display='block';
+
+  $('status').textContent=
+   'Маршрут успешно построен!';
+
+ }catch(error){
+
+  console.error(error);
+
+  $('status').textContent=
+   'Ошибка: '+error.message;
+
+ }finally{
+
+  button.disabled=false;
+  button.textContent=
+   'ПОСТРОИТЬ ОПТИМАЛЬНЫЙ МАРШРУТ';
+ }
+}
+
+$('calculate').addEventListener('click',buildRoute);
+
+$('copy').addEventListener('click',async()=>{
+
  if(!lastAddresses.length)return;
- const text=lastAddresses.map((a,i)=>(i+1)+'. '+a).join('\n');
+
+ const text=lastAddresses
+  .map((address,index)=>(index+1)+'. '+address)
+  .join('\n');
+
  try{
   await navigator.clipboard.writeText(text);
   $('status').textContent='Маршрут скопирован!';
- }catch(e){
-  $('status').textContent='Не удалось скопировать маршрут.';
+ }catch(error){
+  $('status').textContent=
+   'Не удалось скопировать маршрут. Проверь разрешения Safari.';
  }
-};
+});
+
+$('navigate').addEventListener('click',()=>{
+
+ if(!lastAddresses.length)return;
+
+ const destination=lastAddresses[lastAddresses.length-1];
+
+ const url=
+  'https://www.google.com/maps/dir/?api=1&destination='+
+  encodeURIComponent(destination)+
+  '&travelmode=driving&waypoints='+
+  encodeURIComponent(
+   lastAddresses.slice(0,-1).join('|')
+  );
+
+ window.open(url,'_blank');
+});
+
+// Начинаем с двух адресов для удобства.
 addStop();
+
 </script>
 </body>
 </html>
